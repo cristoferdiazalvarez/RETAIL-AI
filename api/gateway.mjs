@@ -1,4 +1,6 @@
 const forwardedRequestHeaders = ['cookie', 'content-type', 'origin', 'x-retail-request'];
+const backendTimeout = 55000;
+const unavailable = res => res.setHeader('Retry-After','5').status(503).json({error:'Retail API unavailable'});
 const forwardedResponseHeaders = ['content-type', 'content-disposition', 'cache-control', 'retry-after', 'ratelimit'];
 
 export default async function gateway(req, res) {
@@ -21,7 +23,11 @@ export default async function gateway(req, res) {
   const body = method === 'GET' || method === 'HEAD' || method === 'OPTIONS' ? undefined
     : typeof req.body === 'string' ? req.body : JSON.stringify(req.body ?? {});
   try {
-    const upstream = await fetch(destination,{method,headers,body,redirect:'manual',signal:AbortSignal.timeout(60000)});
+    const upstream = await fetch(destination,{method,headers,body,redirect:'manual',signal:AbortSignal.timeout(backendTimeout)});
+    if (upstream.status >= 500 && !upstream.headers.get('content-type')?.includes('application/json')) {
+      await upstream.body?.cancel();
+      return unavailable(res);
+    }
     for (const name of forwardedResponseHeaders) {
       const value = upstream.headers.get(name);
       if (value) res.setHeader(name,value);
@@ -32,6 +38,6 @@ export default async function gateway(req, res) {
     if (!upstream.body) return res.end();
     return res.send(Buffer.from(await upstream.arrayBuffer()));
   } catch {
-    return res.status(502).json({error:'Retail API unavailable'});
+    return unavailable(res);
   }
 }

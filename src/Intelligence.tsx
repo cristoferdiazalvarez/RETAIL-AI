@@ -1,8 +1,7 @@
 import {useState,type FormEvent} from 'react';
 import {Bell,Check,CornerDownLeft,Sparkles} from 'lucide-react';
 import {api,categories,money,number,translated,useApi,type Alert,type Answer,type CartLine,type Outfit} from './client';
-import {Feedback,Field,Header,Panel,Select} from './ui';
-import {StoreSelect} from './Analytics';
+import {Feedback,Field,Header,Panel,Select,StoreSelect} from './ui';
 import type {WorkspaceProps} from './Inventory';
 
 export function Shopper({t,stores,onCart}:WorkspaceProps&{onCart:(store:string,lines:CartLine[])=>void}){

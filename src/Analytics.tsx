@@ -2,12 +2,9 @@ import {useState} from 'react';
 import {Activity,Banknote,ChartColumn,Percent,ShoppingBag,Tickets} from 'lucide-react';
 import {Area,AreaChart,Bar,BarChart,CartesianGrid,ResponsiveContainer,Tooltip,XAxis,YAxis,Legend} from 'recharts';
 import {type T,type StoreSummary,type Dashboard as DashboardData,type Forecast as ForecastData,money,number,params,translated,useApi} from './client';
-import {Category,Feedback,Field,Header,Panel,Select,Stat} from './ui';
+import {Category,Feedback,Field,Header,Panel,Select,Stat,StoreSelect} from './ui';
 
 const date=(offset=0)=>new Date(Date.now()+offset*86400000).toISOString().slice(0,10);
-export function StoreSelect({t,stores,value,onChange,required=false}:{t:T;stores:StoreSummary[];value:string;onChange:(v:string)=>void;required?:boolean}){
-  return <Select label={t('Establecimiento','Store')} value={value} onChange={onChange} placeholder={required?undefined:t('Todos los establecimientos','All stores')} options={stores.map(s=>({value:s.id,label:s.name}))}/>;
-}
 const dateLabel=(v:string)=>v.slice(5);
 export function Dashboard({t,stores,revision,navigate}:{t:T;stores:StoreSummary[];revision:number;navigate:(page:string)=>void}){
   const [from,setFrom]=useState(date(-29));

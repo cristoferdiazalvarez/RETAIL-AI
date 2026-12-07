@@ -3,7 +3,7 @@ const stamp=Date.now().toString(36);
 async function start(page:Page){
   await page.goto('/');
   await page.getByRole('button',{name:'Explorar la demo'}).click();
-  await expect(page.getByRole('heading',{name:'Panel ejecutivo'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Panel ejecutivo'})).toBeVisible({timeout:65000});
   await expect(page.getByText('Facturación neta',{exact:true})).toBeVisible();
 }
 async function go(page:Page,label:string){
@@ -18,7 +18,7 @@ test('checks every workspace section, Spanish, English, theme and responsive lay
   await page.getByLabel('Categoría').selectOption('Camisas');
   await expect(page.getByRole('heading',{name:'Ventas por categoría'})).toBeVisible();
   await page.getByLabel('Categoría').selectOption('');
-  if(process.env.CAPTURE_RETAIL==='1') await page.screenshot({path:info.project.name==='mobile'?'public/dashboard-mobile.png':'public/dashboard.png',animations:'disabled',type:'png'});
+  if(process.env.CAPTURE_RETAIL==='1') await page.screenshot({path:info.outputPath('dashboard.png'),animations:'disabled',type:'png'});
   for(const [nav,heading] of [['Inventario','Catálogo'],['Punto de venta','Historial de ventas'],['Establecimientos','Atelier · Tenerife'],['Personal Shopper','Preferencias'],['Asistente empresarial','Consultas sugeridas'],['Predicciones','Histórico y previsión'],['Alertas','Notificaciones']]){
     await go(page,nav);
     await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
@@ -37,8 +37,7 @@ test('checks every workspace section, Spanish, English, theme and responsive lay
   expect(failures).toEqual([]);
 });
 
-test('completes inventory, checkout, return, shopper, assistant and alerts flows',async({page},info)=>{
-  test.skip(info.project.name==='mobile','Covered on desktop; mobile exercises all routes.');
+test('completes inventory, checkout, return, shopper, assistant and alerts flows',async({page})=>{
   await start(page);
   await go(page,'Inventario');
   await page.getByRole('button',{name:'Producto',exact:true}).click();

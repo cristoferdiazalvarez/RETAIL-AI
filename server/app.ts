@@ -113,10 +113,17 @@ export function createApp(db:Database){
     const data=await read(req);
     const query=z.object({q:z.string().max(100).default(''),store:id.optional(),category:z.string().optional(),status:z.enum(['active','inactive']).optional(),sort:z.enum(['name','price','available','sku']).default('name'),page:z.coerce.number().int().min(1).default(1),size:z.coerce.number().int().min(1).max(100).default(12)}).parse(req.query);
     const q=query.q.toLowerCase();
-    const rows=inventory(data,query.store).map(p=>({...p,variants:data.stores.filter(s=>!query.store||s.id===query.store).flatMap(s=>p.sizes.flatMap(size=>p.colors.map(color=>({store:s.id,size,color,quantity:data.stock[key(s.id,p.id,size,color)]??0}))))}))
+    const rows=inventory(data,query.store)
       .filter(p=>(!query.category||p.category===query.category)&&(!query.status||p.active===(query.status==='active'))&&`${p.name} ${p.sku}`.toLowerCase().includes(q))
       .sort((a,b)=>String(a[query.sort]).localeCompare(String(b[query.sort]),undefined,{numeric:true}));
-    res.json({rows:rows.slice((query.page-1)*query.size,query.page*query.size),total:rows.length});
+    const stores=data.stores.filter(s=>!query.store||s.id===query.store);
+    const page=rows.slice((query.page-1)*query.size,query.page*query.size).map(p=>({
+      ...p,
+      variants:stores.flatMap(s=>p.sizes.flatMap(size=>p.colors.map(color=>({
+        store:s.id,size,color,quantity:data.stock[key(s.id,p.id,size,color)]??0
+      }))))
+    }));
+    res.json({rows:page,total:rows.length});
   });
   app.post('/api/products',async(req,res)=>{
     const input=productInput.parse(req.body);

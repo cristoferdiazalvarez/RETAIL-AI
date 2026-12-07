@@ -1,8 +1,7 @@
 import {useState,type FormEvent} from 'react';
 import {ArrowDownToLine,ArrowLeftRight,ChevronLeft,ChevronRight,Plus,Search} from 'lucide-react';
 import {api,categories,money,number,params,translated,useApi,type CatalogProduct,type Product,type Movement,type StoreSummary,type T} from './client';
-import {Category,Dialog,Feedback,Field,Header,Panel,Select} from './ui';
-import {StoreSelect} from './Analytics';
+import {Category,Dialog,Feedback,Field,Header,Panel,Select,StoreSelect} from './ui';
 
 export type WorkspaceProps={t:T;stores:StoreSummary[];revision:number;refresh:()=>void;role:string};
 type Catalog={rows:CatalogProduct[];total:number};
@@ -58,7 +57,7 @@ function ProductForm({t,product,close,saved}:{t:T;product:Product|null;close:()=
     try{await api('/products/'+product.id,'DELETE');saved();}
     catch(error){setError((error as Error).message);}finally{setSaving(false);}
   }
-  return <Dialog title={product?t('Editar producto','Edit product'):t('Nuevo producto','New product')} close={close}><form className="form-grid" onSubmit={submit}>
+  return <Dialog t={t} title={product?t('Editar producto','Edit product'):t('Nuevo producto','New product')} close={close}><form className="form-grid" onSubmit={submit}>
     <Field label={t('Nombre','Name')}><input name="name" required minLength={2} defaultValue={product?.name}/></Field><Field label="SKU"><input name="sku" required minLength={2} defaultValue={product?.sku}/></Field>
     <Category t={t} value={category} onChange={setCategory} all={false}/><Field label={t('Colección','Collection')}><input name="collection" defaultValue={product?.collection}/></Field>
     <Field label={t('Tallas separadas por comas','Comma-separated sizes')}><input name="sizes" required defaultValue={product?.sizes.join(', ')??'S, M, L'}/></Field>
@@ -91,7 +90,7 @@ function MovementForm({t,stores,product,initialStore,close,saved}:{t:T;stores:St
       saved();
     }catch(error){setError((error as Error).message);}finally{setBusy(false);}
   }
-  return <Dialog title={product.name} close={close}><form className="form-grid" onSubmit={submit}>
+  return <Dialog t={t} title={product.name} close={close}><form className="form-grid" onSubmit={submit}>
     <Select label={t('Operación','Operation')} value={transfer} onChange={setTransfer} options={[{value:'adjust',label:t('Ajuste de stock','Stock adjustment')},{value:'transfer',label:t('Transferencia','Transfer')}]}/>
     <StoreSelect {...{t,stores}} value={store} onChange={value=>{setStore(value);if(value===to) setTo(stores.find(s=>s.id!==value)?.id??'');}} required/>
     {transfer==='transfer'&&<Select label={t('Destino','Destination')} value={to} onChange={setTo} options={stores.filter(s=>s.id!==store).map(s=>({value:s.id,label:s.name}))}/>}
@@ -103,7 +102,7 @@ function MovementForm({t,stores,product,initialStore,close,saved}:{t:T;stores:St
 function History({t,stores,revision,close}:{t:T;stores:StoreSummary[];revision:number;close:()=>void}){
   const {data,error,loading}=useApi<(Movement&{name?:string})[]>('/movements',revision);
   const reasons:Record<string,string>={seed:t('Carga inicial','Opening stock'),adjustment:t('Ajuste','Adjustment'),transfer:t('Transferencia','Transfer'),sale:t('Venta','Sale'),return:t('Devolución','Return')};
-  return <Dialog title={t('Movimientos de inventario','Stock movements')} close={close}><Feedback {...{t,error,loading}} empty={!data?.length}/>
+  return <Dialog t={t} title={t('Movimientos de inventario','Stock movements')} close={close}><Feedback {...{t,error,loading}} empty={!data?.length}/>
     <div className="table-scroll"><table><thead><tr>{[t('Fecha','Date'),t('Producto','Product'),t('Tienda','Store'),t('Motivo','Reason'),t('Unidades','Units')].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{data?.map((m,i)=><tr key={i}><td>{m.day}</td><td>{m.name??m.product}<small>{m.size} / {translated(t,m.color)}</small></td><td>{stores.find(s=>s.id===m.store)?.city}</td><td>{reasons[m.reason]??m.reason}</td><td>{m.delta>0?'+':''}{m.delta}</td></tr>)}</tbody></table></div>
   </Dialog>;
 }

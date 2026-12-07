@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { day, forecast, inventory, metrics, type Data } from './domain';
-const intent=z.enum(['profit','stores','restock','slow','discount','month','growth','forecast']);
+const intent=z.enum(['profit','stores','restock','slow','discount','month','growth','forecast','unknown']);
 export const aiMode=()=>process.env.AI_API_KEY&&process.env.AI_BASE_URL&&process.env.AI_MODEL?'advanced':'demo';
 export async function answer(data:Data,question:string,store?:string){
   const query=question.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const patterns:[z.infer<typeof intent>,RegExp][]=[
-    ['forecast',/pronostic|previ|esperar|forecast|predict|proxim/],
+    ['forecast',/pronostic|previ|esperar|forecast|predict|proxim|next\s+(?:\d+|seven)\s+days/],
     ['profit',/benefici|profit|margen|margin/],
     ['restock',/repon|reabast|restock|agot|inventory|stock/],
     ['slow',/rotacion|slow|rotation|rendimiento bajo/],
@@ -20,15 +20,24 @@ export async function answer(data:Data,question:string,store?:string){
     try{
       const response=await fetch(new URL('chat/completions',process.env.AI_BASE_URL!.replace(/\/?$/,'/')),{
         method:'POST',headers:{Authorization:`Bearer ${process.env.AI_API_KEY}`,'Content-Type':'application/json'},
-        body:JSON.stringify({model:process.env.AI_MODEL,max_tokens:50,response_format:{type:'json_object'},messages:[
-          {role:'system',content:`Classify the retail question. Return JSON with an intent from this list: ${intent.options.join(', ')}.`},
+        body:JSON.stringify({model:process.env.AI_MODEL,max_tokens:50,temperature:0,response_format:{type:'json_object'},messages:[
+          {role:'system',content:[
+            'Classify the retail question in Spanish or English. Return a JSON object with one field named intent.',
+            'Labels: profit = profitable products; stores = best store; restock = replenishment; slow = slow turnover; discount = markdowns;',
+            'month = actual net sales already earned this month; growth = category growth; forecast = estimated future sales; unknown = unrelated.',
+            'Examples: How much revenue did we make this month? → month. What sales can we expect over the next seven days? → forecast.',
+            '¿Qué ventas podemos esperar durante los próximos siete días? → forecast. Write a song → unknown.'
+          ].join(' ')},
           {role:'user',content:question}
         ]}),signal:AbortSignal.timeout(4500)
       });
       if(!response.ok) throw new Error('Provider failed');
       const body=z.object({choices:z.array(z.object({message:z.object({content:z.string()})})).min(1)}).parse(await response.json());
-      selected=z.object({intent}).parse(JSON.parse(body.choices[0].message.content)).intent;
-      mode='advanced';
+      const classified=z.object({intent}).parse(JSON.parse(body.choices[0].message.content)).intent;
+      if(!selected||classified===selected){
+        selected=classified;
+        mode='advanced';
+      }
     }catch{ mode='demo'; }
   }
   const month=metrics(data,`${day().slice(0,7)}-01`,day(),store);

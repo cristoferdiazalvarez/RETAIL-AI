@@ -21,12 +21,21 @@ export const number=(t:T,v:number)=>new Intl.NumberFormat(t('es-ES','en-IE'),{ma
 export const params=(values:Record<string,string|number>)=>new URLSearchParams(Object.entries(values).filter(([,v])=>v!=='').map(([k,v])=>[k,String(v)])).toString();
 
 export async function api<T>(path:string,method='GET',body?:unknown,signal?:AbortSignal):Promise<T>{
-  const response=await fetch('/api'+path,{method,signal,credentials:'same-origin',headers:method==='GET'?{}:{'Content-Type':'application/json','X-Retail-Request':'1'},body:body===undefined?undefined:JSON.stringify(body)});
+  let response:Response;
+  try{
+    response=await fetch('/api'+path,{method,signal,credentials:'same-origin',headers:method==='GET'?{}:{'Content-Type':'application/json','X-Retail-Request':'1'},body:body===undefined?undefined:JSON.stringify(body)});
+  }catch(error){
+    if(signal?.aborted) throw error;
+    throw new Error('Retail API unavailable');
+  }
   if(!response.ok){
     const failure=await response.json().catch(()=>({}));
-    throw new Error(failure.error??`HTTP ${response.status}`);
+    if(typeof failure.error==='string') throw new Error(failure.error);
+    if(response.status===429) throw new Error('Rate limit');
+    throw new Error('Retail API unavailable');
   }
-  return response.status===204?undefined as T:response.json();
+  if(response.status===204) return undefined as T;
+  return response.json().catch(()=>{throw new Error('Retail API unavailable');});
 }
 
 export function useApi<T>(path:string,revision=0){

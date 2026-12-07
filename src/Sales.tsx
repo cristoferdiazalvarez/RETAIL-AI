@@ -1,8 +1,7 @@
 import {useState,type FormEvent} from 'react';
 import {ArrowDownToLine,Plus,ShoppingBag,X} from 'lucide-react';
 import {api,money,params,translated,useApi,type CartLine,type CatalogProduct,type Sale,type Store,type T} from './client';
-import {Dialog,Feedback,Field,Header,Panel,Select} from './ui';
-import {StoreSelect} from './Analytics';
+import {Dialog,Feedback,Field,Header,Panel,Select,StoreSelect} from './ui';
 import type {WorkspaceProps} from './Inventory';
 export function Sales({t,stores,revision,refresh,role,cart,setCart,store,setStore}:WorkspaceProps&{cart:CartLine[];setCart:(lines:CartLine[])=>void;store:string;setStore:(value:string)=>void}){
   const [q,setQ]=useState('');
@@ -43,7 +42,7 @@ export function Sales({t,stores,revision,refresh,role,cart,setCart,store,setStor
   </Panel></div>
   <Panel title={t('Historial de ventas','Sales history')}><Feedback t={t} {...sales} empty={!sales.data?.length}/><div className="table-scroll"><table><thead><tr>{[t('Fecha','Date'),t('Tienda','Store'),t('Artículos','Items'),'Total',t('Estado','Status'),t('Acciones','Actions')].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>
   {sales.data?.map(s=><tr key={s.id}><td>{s.day}</td><td>{stores.find(k=>k.id===s.store)?.city}</td><td>{s.lines.reduce((a,l)=>a+l.quantity,0)}</td><td>{money(t,s.lines.reduce((a,l)=>a+l.revenue,s.tax))}</td><td><span className={'pill '+(s.returned?'warning':'')}>{s.returned?t('Devuelta','Returned'):t('Registrada','Recorded')}</span></td><td className="row-actions"><a className="text-button" href={'/api/sales/'+s.id+'/receipt.pdf'}>PDF</a>{!s.returned&&role!=='employee'&&<button className="text-button" onClick={()=>{setError('');setReturnId(s.id);}}>{t('Devolver','Return')}</button>}</td></tr>)}</tbody></table></div></Panel>
-  {returnId&&<Dialog title={t('Devolver venta','Return sale')} close={()=>setReturnId('')}><p>{t('La devolución completa repone todas las unidades en su establecimiento original.','A full return restores all units to their original store.')}</p><Feedback {...{t,error}}/><div className="dialog-actions"><button className="button primary" disabled={busy} onClick={returnSale}>{t('Confirmar devolución','Confirm return')}</button></div></Dialog>}</>;
+  {returnId&&<Dialog t={t} title={t('Devolver venta','Return sale')} close={()=>setReturnId('')}><p>{t('La devolución completa repone todas las unidades en su establecimiento original.','A full return restores all units to their original store.')}</p><Feedback {...{t,error}}/><div className="dialog-actions"><button className="button primary" disabled={busy} onClick={returnSale}>{t('Confirmar devolución','Confirm return')}</button></div></Dialog>}</>;
 }
 function Variant({t,product:p,cart,add}:{t:T;product:CatalogProduct;cart:CartLine[];add:(line:CartLine)=>void}){
   const [size,setSize]=useState(p.sizes[0]);
@@ -70,7 +69,7 @@ export function Stores({t,stores,role,refresh}:WorkspaceProps){
   const allowed=['admin','demo'].includes(role);
   return <><Header title={t('Establecimientos','Stores')} subtitle={t('Compara actividad, existencias y objetivos de cada tienda.','Compare sales, stock and targets across your stores.')} actions={allowed&&<button className="button primary" onClick={()=>open(null)}><Plus size={16}/>{t('Establecimiento','Store')}</button>}/>
   <div className="grid">{stores.map(s=><Panel key={s.id} title={s.name} extra={allowed&&<button className="text-button" onClick={()=>open(s)}>{t('Editar','Edit')}</button>}><dl className="store-details"><dt>{t('Responsable','Manager')}</dt><dd>{s.manager}</dd><dt>{t('Horario','Opening hours')}</dt><dd>{s.hours}</dd><dt>{t('Existencias','Stock')}</dt><dd>{s.stock}</dd><dt>{t('Impuestos','Tax')}</dt><dd>{s.tax}%</dd><dt>{t('Facturación del mes','Month-to-date revenue')}</dt><dd>{money(t,s.revenue)}</dd><dt>{t('Objetivo mensual','Monthly target')}</dt><dd>{money(t,s.goal)}</dd></dl><progress aria-label={t('Progreso del objetivo','Target progress')} max={s.goal} value={Math.min(s.revenue,s.goal)}/></Panel>)}</div>
-  {edit!==undefined&&<Dialog title={edit?t('Editar establecimiento','Edit store'):t('Nuevo establecimiento','New store')} close={()=>setEdit(undefined)}><form className="form-grid" onSubmit={submit}>
+  {edit!==undefined&&<Dialog t={t} title={edit?t('Editar establecimiento','Edit store'):t('Nuevo establecimiento','New store')} close={()=>setEdit(undefined)}><form className="form-grid" onSubmit={submit}>
     <Field label={t('Nombre','Name')}><input name="name" minLength={2} required defaultValue={edit?.name}/></Field>
     <Field label={t('Ubicación','Location')}><input name="city" minLength={2} required defaultValue={edit?.city}/></Field>
     <Field label={t('Responsable','Manager')}><input name="manager" defaultValue={edit?.manager}/></Field>
