@@ -34,10 +34,11 @@ small{font-size:.83rem;color:var(--muted)}
 .sidebar{position:sticky;top:0;height:100dvh;background:var(--sidebar);color:var(--sidebar-ink);padding:20px 14px;display:flex;flex-direction:column;z-index:5}
 .sidebar-brand{display:flex;justify-content:space-between;align-items:center;min-height:42px;padding:0 3px;margin-bottom:32px}
 .sidebar .icon-btn,.sidebar-bottom .button{border-color:#51483d;background:transparent;color:inherit}
-.sidebar nav{display:grid;gap:5px}
+.sidebar nav{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
 .sidebar nav button{min-height:44px;display:flex;text-align:left;align-items:center;gap:11px;border:1px solid transparent;border-radius:8px;background:none;color:var(--sidebar-muted);padding:8px 10px;white-space:nowrap}
 .sidebar nav button:hover,.sidebar nav button[aria-current=page]{background:#3a332a;border-color:#554939;color:var(--sidebar-ink)}
 .sidebar nav button svg{flex-shrink:0}
+.sidebar nav button span{min-width:0;white-space:normal;line-height:1.2}
 .sidebar nav button b{margin-left:auto;background:#d9c5a5;color:#2f251b;padding:1px 5px;border-radius:5px}
 .sidebar-bottom{margin-top:auto}
 .collapsed .sidebar-brand{display:grid;justify-content:center;gap:9px}
@@ -77,7 +78,7 @@ legend{font-size:.84rem;color:var(--muted)}
 .panel-head,.dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
 .chart{width:100%;height:268px;font-size:.76rem}
 .chart.tall{height:345px}
-.recharts-cartesian-axis-tick text{fill:var(--muted)}
+.recharts-cartesian-axis-tick-value{fill:var(--muted)}
 .recharts-default-tooltip{color:#221f1a}
 .ranking,.alerts{list-style:none;padding:0;margin:0}
 .ranking li,.alerts li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}

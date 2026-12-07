@@ -32,6 +32,12 @@ test('checks every workspace section, Spanish, English, theme and responsive lay
   await page.reload();
   await expect(page.getByRole('heading',{name:'Alerts centre'})).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang','en');
+  const menu=page.getByRole('button',{name:'Open menu'});
+  if(await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('button',{name:'Dashboard',exact:true}).click();
+  const chartLabel=page.locator('.recharts-cartesian-axis-tick-value').first();
+  await expect(chartLabel).toBeVisible();
+  await expect(chartLabel).toHaveCSS('fill','rgb(192, 178, 161)');
   await page.getByRole('button',{name:'Enable light mode'}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   expect(failures).toEqual([]);
